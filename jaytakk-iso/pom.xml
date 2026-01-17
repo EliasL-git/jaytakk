@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.jaytakk</groupId>
+        <artifactId>jaytakk-os</artifactId>
+        <version>0.1.0</version>
+    </parent>
+
+    <artifactId>jaytakk-iso</artifactId>
+    <name>JayTakk ISO Builder</name>
+    <packaging>jar</packaging>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.jaytakk</groupId>
+            <artifactId>jaytakk-kernel</artifactId>
+            <version>0.1.0</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>jaytakk-iso-builder</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.2.2</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>com.jaytakk.iso.ISOBuilder</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
+            </plugin>
+
+            <!-- Plugin to create ISO after build -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <configuration>
+                            <target>
+                                <echo message="Building JayTakk OS ISO..." />
+                                <mkdir dir="${project.build.directory}/iso-build" />
+                                <mkdir dir="${project.build.directory}/iso-build/boot/grub" />
+                                <mkdir dir="${project.build.directory}/iso-build/boot/java" />
+                                
+                                <!-- Copy kernel JAR -->
+                                <copy file="${project.basedir}/../jaytakk-kernel/target/jaytakk-kernel-boot.jar"
+                                      tofile="${project.build.directory}/iso-build/boot/java/kernel.jar"
+                                      failonerror="false" />
+                                
+                                <!-- Create GRUB config -->
+                                <echo file="${project.build.directory}/iso-build/boot/grub/grub.cfg">
+menuentry 'JayTakk OS 0.1.0' {
+    echo 'Loading JayTakk Kernel...'
+    multiboot /boot/java/kernel.jar
+}
+                                </echo>
+                                
+                                <!-- Create ISO manifest -->
+                                <echo file="${project.build.directory}/iso-build/VERSION">
+JayTakk Operating System v0.1.0
+Build Date: ${maven.build.timestamp}
+Java-based OS Kernel
+                                </echo>
+                                
+                                <echo message="ISO build directory created at ${project.build.directory}/iso-build" />
+                                <echo message="To create ISO on Linux/Mac: mkisofs -R -b boot/grub/stage2_eltorito -no-emul-boot -boot-load-size 4 -boot-info-table -o jaytakk.iso iso-build/" />
+                                <echo message="To create ISO on Windows: Use ISO authoring tool with contents of iso-build/" />
+                            </target>
+                        </configuration>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
